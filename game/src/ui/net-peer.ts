@@ -18,8 +18,8 @@ import Peer, { type DataConnection } from 'peerjs';
 import { lastRefusal, openRelay, RelayPeer, type RelayConn } from './relay-peer';
 
 /** The relay (tools/party-relay; behind Caddy on 443 with its own certificate, 2026-11-03). */
-export const RELAYS = ['wss://rich.areu.pro'];
-const LIST_URL = 'https://raw.githubusercontent.com/iam567/rich4-renew-app/main/game/relay.json';
+/** Removed in this build: no relay is built in and no relay list is fetched (party mode goes peer to peer only). */
+export const RELAYS: string[] = [];
 const LIST_KEY = 'rich4.party.relays';
 
 const LINE_KEY = 'rich4.party.line';
@@ -105,28 +105,11 @@ export function relays(): Promise<string[]> {
   if (netConfig.relays) return Promise.resolve(netConfig.relays);
   return officialRelays();
 }
-/** Ours, whatever room this phone is on (私服列表 lives there): GitHub's list, else the last one seen, else the app's. */
+/** No relay in this build: none built in, none fetched, and a list an earlier version kept is forgotten. */
 export function officialRelays(): Promise<string[]> {
-  // A developer's own relay (a local test): localStorage rich4.party.relayDev = 'ws://127.0.0.1:8443'.
-  try { const dev = localStorage.getItem('rich4.party.relayDev'); if (dev) return Promise.resolve([dev]); } catch { /* none */ }
   listed ??= (async () => {
-    let kept: string[] | null = null;
-    try { const k = JSON.parse(localStorage.getItem(LIST_KEY) ?? 'null'); if (Array.isArray(k?.relays)) kept = k.relays; } catch { /* none */ }
-    try {
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), 3000);
-      const r = await fetch(LIST_URL, { signal: ctl.signal, cache: 'no-store' });
-      clearTimeout(t);
-      if (r.ok) {
-        const j = await r.json() as { relays?: unknown };
-        if (Array.isArray(j.relays)) {
-          const list = j.relays.filter((u): u is string => typeof u === 'string' && /^wss?:\/\//.test(u));
-          try { localStorage.setItem(LIST_KEY, JSON.stringify({ relays: list, at: Date.now() })); } catch { /* not kept */ }
-          return list;
-        }
-      }
-    } catch { /* GitHub not reached */ }
-    return kept ?? RELAYS;
+    try { localStorage.removeItem(LIST_KEY); } catch { /* none */ }
+    return RELAYS;
   })();
   return listed;
 }

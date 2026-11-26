@@ -27,7 +27,11 @@ export function setReportName(name: string) { reportCtx.name = name; setHelloApp
 
 let sent = 0, sentAt = 0;
 /** Sends a report (at most 20 a minute from this phone; never waits, never fails loudly). */
+/** Problem reports are turned off in this build: nothing is sent. */
+const REPORTS_ENABLED = false;
+
 export async function reportParty(kind: ReportKind, msg: string, extra: { detail?: string; seq?: number } = {}) {
+  if (!REPORTS_ENABLED) return;
   const now = Date.now();
   if (now - sentAt > 60_000) { sent = 0; sentAt = now; }
   if (++sent > 20) return;

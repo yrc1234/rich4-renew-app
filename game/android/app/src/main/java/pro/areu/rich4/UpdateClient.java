@@ -108,7 +108,11 @@ public class UpdateClient extends BridgeWebViewClient {
     }
     private static int num(String s) { try { return Integer.parseInt(s); } catch (Exception e) { return 0; } }
 
+    /** Online update is turned off in this build: the app always runs its own files. */
+    private static final boolean UPDATES_ENABLED = false;
+
     private File choose(Context c) {
+        if (!UPDATES_ENABLED) { remove("current"); remove("boot"); return null; }
         String ver = read("current");
         if (ver == null || !ver.matches("^[0-9]+(\\.[0-9]+){1,3}$")) return null;
         File dir = new File(root, "v" + ver);

@@ -213,7 +213,11 @@ struct UpdateRouter: Router {
         return false
     }
 
+    /// Online update is turned off in this build: the app always runs its own files.
+    private static let updatesEnabled = false
+
     private static func choose(_ basePath: String) -> String? {
+        guard updatesEnabled else { remove("current"); remove("boot"); return nil }
         guard let ver = read("current"), ver.range(of: "^[0-9]+(\\.[0-9]+){1,3}$", options: .regularExpression) != nil else { return nil }
         let dir = root.appendingPathComponent("v" + ver).path
         guard FileManager.default.fileExists(atPath: dir + "/index.html") else { return nil }

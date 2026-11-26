@@ -29,7 +29,10 @@ const newer = (a, b) => {
   for (let i = 0; i < Math.max(x.length, y.length); i++) { const p = x[i] || 0, q = y[i] || 0; if (p !== q) return p > q; }
   return false;
 };
+/** Online update is turned off in this build: the app always runs its own files. */
+const UPDATES_ENABLED = false;
 function chooseOverlay() {
+  if (!UPDATES_ENABLED) { uRemove('current'); uRemove('boot'); return null; }
   const ver = uRead('current');
   if (!ver || !/^[0-9]+(\.[0-9]+){1,3}$/.test(ver)) return null;
   const dir = join(UPDATE, `v${ver}`);

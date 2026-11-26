@@ -11,7 +11,11 @@ import { RUNNING } from './update';
 
 const DAY_KEY = 'rich4.hi.day';
 
+/** Turned off in this build: no hello is sent. */
+const ENABLED = false;
+
 export async function sayHello(): Promise<void> {
+  if (!ENABLED) return;
   try {
     const day = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
     if (localStorage.getItem(DAY_KEY) === day) return;

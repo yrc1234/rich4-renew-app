@@ -16,6 +16,8 @@ import { Directory, Filesystem } from '@capacitor/filesystem';
 import { audio } from './audio';
 import { COMPAT_FROM, together } from '../core/compat';
 
+/** Online update is turned off in this build: nothing is asked of the update server, nothing is downloaded. */
+export const UPDATES_ENABLED = false;
 const SERVER = 'https://rich.areu.pro/u';
 const DIR = 'rich4-update';
 /** The running version (in a downloaded version: its own). */
@@ -62,6 +64,7 @@ const b64 = (u: Uint8Array) => { let s = ''; for (let i = 0; i < u.length; i += 
 const unb64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 function store(): Store | null {
+  if (!UPDATES_ENABLED) return null;
   const desk = (globalThis as { rich4Desktop?: { update?: DesktopUpdate } }).rich4Desktop?.update;
   if (desk) return {
     read: n => desk.read(n),
@@ -122,7 +125,7 @@ const installed = () => (own ??= getJson<Manifest>(new URL('update-base.json', t
  * installs (1.2 was never offered to 1.1 by the online update) and reads latest-2.json (publish-update.mjs).
  */
 export const LATEST_FILE = 'latest-2.json';
-export const fetchLatest = () => getJson<Latest>(`${base()}/${LATEST_FILE}`);
+export const fetchLatest = (): Promise<Latest | null> => (UPDATES_ENABLED ? getJson<Latest>(`${base()}/${LATEST_FILE}`) : Promise.resolve(null));
 
 let checked: { at: number; p: Promise<UpdateState> } | null = null;
 /** Whether a newer version is there and how it can be had (asked again after a minute). */
@@ -132,6 +135,7 @@ export function checkUpdate(): Promise<UpdateState> {
 }
 async function check(): Promise<UpdateState> {
   const s = store();
+  if (!s) return { kind: 'none' };
   const latest = await fetchLatest();
   if (!s || !latest || typeof latest.version !== 'string' || !newer(latest.version, RUNNING)) return { kind: 'none' };
   const mine = await installed();
@@ -158,6 +162,7 @@ const NET_TIP = '中國大陸的網路有時連不上，可以換個網路（Wi-
  * zero when some are thrown away). A WebView refusing the Range header takes the whole file each time instead.
  */
 export async function fetchFile(h: string, size: number, moved: (n: number) => void): Promise<Uint8Array | null> {
+  if (!UPDATES_ENABLED) return null;
   const buf = new Uint8Array(size);
   let url = `${SERVER}/f/${h}`, got = 0, idle = 0, wrong = 0, refused = 0;
   const drop = () => { moved(-got); got = 0; };

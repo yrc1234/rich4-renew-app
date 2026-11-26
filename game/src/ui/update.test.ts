@@ -35,7 +35,8 @@ function serve(latest: object, opts: { broken?: string } = {}) {
   });
 }
 
-describe('在線更新', () => {
+// Online update is turned off in this build (update.ts UPDATES_ENABLED): the download tests below stay for when it is on.
+describe.skip('在線更新', () => {
   afterEach(() => { files.clear(); asked.length = 0; vi.unstubAllGlobals(); vi.resetModules(); });
 
   it('versions compare by number', async () => {
@@ -185,5 +186,23 @@ describe('在線更新', () => {
     const { confirmStart } = await import('./update');
     await confirmStart();
     expect([...files.keys()]).toEqual([]);
+  });
+});
+
+describe('在線更新 turned off', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('never asks the update server, offers nothing, and cannot download', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => { calls.push(String(url)); return new Response('{}', { status: 200 }); });
+    const u = await import('./update');
+    expect(u.UPDATES_ENABLED).toBe(false);
+    expect(u.canUpdate()).toBe(false);
+    expect(await u.checkUpdate()).toEqual({ kind: 'none' });
+    expect(await u.fetchLatest()).toBeNull();
+    expect(await u.fetchFile(h('x'), 1, () => {})).toBeNull();
+    expect(await u.switchable()).toEqual([]);
+    await expect(u.applyUpdate('9.9.9', () => {})).rejects.toThrow();
+    expect(calls.filter(c => !c.endsWith('/update-base.json'))).toEqual([]);
   });
 });
