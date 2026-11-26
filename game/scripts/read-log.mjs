@@ -25,7 +25,7 @@ function connected() {
 }
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
-const APP = 'pro.areu.rich4', dir = arg('--dir'), device = arg('--device') ?? process.env.RICH4_PHONE ?? connected(), tail = Number(arg('--tail') ?? 0);
+const APP = 'com.yrc1234.rich4', dir = arg('--dir'), device = arg('--device') ?? process.env.RICH4_PHONE ?? connected(), tail = Number(arg('--tail') ?? 0);
 const out = join(root, '.cache', 'phone-log', new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-'));
 mkdirSync(out, { recursive: true });
 
