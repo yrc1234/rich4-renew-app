@@ -1127,14 +1127,12 @@ button.title-ver { pointer-events: auto; cursor: pointer; border: 1px solid rgba
 .msg.sheet.ng-sheet.portrait.scroll { grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; }
 .ng-sheet.portrait.scroll .ng-opts { align-self: stretch; }
 .ng-date.ng-pace { color: #ffe27a; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* 開局日期 beside the buttons, so the settings column keeps its rows for the settings (the user 2026-11-23: 「設置菜單盡
+/* the action buttons on one row, so the settings column keeps its rows for the settings (the user 2026-11-23: 「設置菜單盡
    可能要屏幕裝得下，盡可能不要上下滑動」) */
 .ng-actions { align-items: center; flex-wrap: nowrap; }
 .ng-actions .candy { flex: none; white-space: nowrap; }
 .ng-sheet:not(.portrait) .ng-actions { gap: 8px; }
 .ng-sheet:not(.portrait) .ng-actions .candy.yes { min-width: 156px; }
-.ng-start { margin-right: auto; color: #c8d8ff; font-size: 12.5px; line-height: 1.25; text-align: left; white-space: nowrap; }
-.ng-sheet.portrait .ng-start { margin-right: 6px; }
 /* more settings below (main.ts fit / the scroll): the last row fades out */
 .ng-opts.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
 /* 新遊戲's 我的地圖: each map's state (maker/model.ts mapStatus) */

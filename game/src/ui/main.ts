@@ -5,7 +5,7 @@ import '@fontsource/huninn/index.css';
 import { applyFont, fontMode, FONTS, setFont } from './fonts';
 import { Capacitor } from '@capacitor/core';
 import { CHARACTERS, playerName } from '../core/characters';
-import { format, randomStartDate } from '../core/date';
+import { addDays, format, randomStartDate, type PackedDate } from '../core/date';
 import { Game, PACE_NAMES, SPEED } from '../core/game';
 import { PACE_HINTS } from '../core/types';
 import { nodeById } from '../core/board';
@@ -489,8 +489,6 @@ const NG_MIN_SCALE = 0.5;
 function newGame(lib?: { m: import('./maker/model').MakerMap; thumb: string }) {
   prefetchTicket(); // 排行榜's 開局券, while the settings are chosen
   const b = bank!;
-  // the day the game starts on: picked once, so the date shown here is the one the game gets
-  const startDate = randomStartDate();
   const state = {
     mapId: 2, count: 4, fundIndex: 1, traffic: 0 as 0 | 1 | 2, daysLimitIndex: 0, victoryIndex: 0, landLimitIndex: 0,
     /** 電腦難度 (core/smart-ai.ts, Game.aiLevel): 0 簡單 = the original's computer, 1 中級, 2 困難, 3 地獄; 大富豪模式 too. */
@@ -629,7 +627,7 @@ function newGame(lib?: { m: import('./maker/model').MakerMap; thumb: string }) {
         ${ty || cm ? '' : opt('遊戲節奏', 'pace', PACE_NAMES)}
         ${ty || cm || state.pace === 1 ? '' : `<p class="ng-date ng-pace">${PACE_HINTS[state.pace]}・不上排行榜</p>`}
       </section>
-      <div class="choices ng-actions"><span class="ng-start">開局日期<br>${format(startDate)}</span><button class="candy ghost" data-back="1">返回</button><button class="candy yes" data-go="1">開始遊戲</button></div></div>`;
+      <div class="choices ng-actions"><button class="candy ghost" data-back="1">返回</button><button class="candy yes" data-go="1">開始遊戲</button></div></div>`;
     app.append(sheet);
     fit();
     const opts = sheet.querySelector<HTMLElement>('.ng-opts');
@@ -704,7 +702,7 @@ function newGame(lib?: { m: import('./maker/model').MakerMap; thumb: string }) {
     if (d.go && state.kind === 'tycoon') {
       window.removeEventListener('resize', fit);
       void startTycoon(tycoonSettings(state.slots[0].character, {
-        fundIndex: state.fundIndex, traffic: state.traffic, landLimitIndex: state.landLimitIndex, startDate, seed: (Math.random() * 2 ** 32) >>> 0,
+        fundIndex: state.fundIndex, traffic: state.traffic, landLimitIndex: state.landLimitIndex, startDate: randomStartDate(), seed: (Math.random() * 2 ** 32) >>> 0,
         ...(state.aiLevel ? { aiLevel: state.aiLevel } : {}),
       }));
       return;
@@ -721,7 +719,7 @@ function newGame(lib?: { m: import('./maker/model').MakerMap; thumb: string }) {
         window.removeEventListener('resize', fit);
         start({
           mapId, players, fundIndex: state.fundIndex, traffic: state.traffic, landLimitIndex: state.landLimitIndex,
-          daysLimitIndex: state.daysLimitIndex, victoryIndex: state.victoryIndex, startDate, seed: (Math.random() * 2 ** 32) >>> 0,
+          daysLimitIndex: state.daysLimitIndex, victoryIndex: state.victoryIndex, startDate: randomStartDate(), seed: (Math.random() * 2 ** 32) >>> 0,
           ...(state.aiLevel ? { aiLevel: state.aiLevel } : {}), ...pace(), ...extra, myMap: savedMyMap(m),
         });
       }).catch(err => { t.textContent = '開始遊戲'; (t as HTMLButtonElement).disabled = false; void uiAlert(`地圖準備失敗：${(err as Error).message}`); });
@@ -736,7 +734,7 @@ function newGame(lib?: { m: import('./maker/model').MakerMap; thumb: string }) {
         // 即時制: one player on this phone, the computers for the other seats; no 挑戰模式, no day or money target
         start({
           mapId: state.mapId, players: players.map((p, i) => ({ ...p, human: i === 0 })), fundIndex: state.fundIndex, traffic: state.traffic,
-          landLimitIndex: state.landLimitIndex, daysLimitIndex: 0, victoryIndex: 0, startDate, seed: (Math.random() * 2 ** 32) >>> 0,
+          landLimitIndex: state.landLimitIndex, daysLimitIndex: 0, victoryIndex: 0, startDate: randomStartDate(), seed: (Math.random() * 2 ** 32) >>> 0,
           ...(state.aiLevel ? { aiLevel: state.aiLevel } : {}), ...pace(), realtime: { length: RT_LENGTHS[state.rtLen] * 60_000 },
         });
         return;
@@ -744,7 +742,7 @@ function newGame(lib?: { m: import('./maker/model').MakerMap; thumb: string }) {
       start({
         mapId: state.mapId, players, fundIndex: state.fundIndex, traffic: state.traffic, landLimitIndex: state.landLimitIndex,
         // (排行榜: the server's 開局券 gives the seed — a game that may rank cannot be picked for its luck, ranks.ts)
-        daysLimitIndex: cm ? 0 : state.daysLimitIndex, victoryIndex: cm ? 0 : state.victoryIndex, startDate, seed: ticketSeed() ?? (Math.random() * 2 ** 32) >>> 0,
+        daysLimitIndex: cm ? 0 : state.daysLimitIndex, victoryIndex: cm ? 0 : state.victoryIndex, startDate: randomStartDate(), seed: ticketSeed() ?? (Math.random() * 2 ** 32) >>> 0,
         ...(cm ? { challenge: true, challengeYears: CHALLENGE_YEARS[state.yearsIndex], challengeMonthly: !!state.monthly } : state.aiLevel ? { aiLevel: state.aiLevel } : {}),
         ...(cm ? {} : pace()),
         // 大富翁城 has no 挑戰模式 (the user 2026-11-03).
@@ -802,10 +800,10 @@ let run: RunRecord = { cleared: [], defeated: [] };
  * 「下一局」 from the results (docs/rules/20 §5): the next map over the results, three random opponents, the same
  * settings. True when the new game starts.
  */
-async function nextGame(root: HTMLElement, carried: CarriedSettings, humans: number[], mapId: number): Promise<boolean> {
+async function nextGame(root: HTMLElement, carried: CarriedSettings, humans: number[], mapId: number, endedOn: PackedDate): Promise<boolean> {
   const pick = await pickNextMap(bank!, root, maps, mapId, run, humans);
   if (!pick) return false;
-  const settings = nextSettings(carried, pick.mapId, humans, pick.opponents, randomStartDate(), (Math.random() * 2 ** 32) >>> 0);
+  const settings = nextSettings(carried, pick.mapId, humans, pick.opponents, addDays(endedOn, 1), (Math.random() * 2 ** 32) >>> 0);
   setTimeout(() => start(settings), 0);
   return true;
 }
@@ -1016,7 +1014,7 @@ async function begin(mapId: number, make: (board: import('../core/board').Board)
   (window as unknown as { __rich4: unknown }).__rich4 = { game, hud, view, weather, room, ctx: () => hud.context(shell), askScreens, fxScreens, world: ty?.world,
     ending: ty ? (winner: number) => tycoonEnding(hud.context(shell), ty.world, winner) : undefined,
     results: (winner: number) => (ty ? tycoonEnding(hud.context(shell), ty.world, winner, () => Promise.resolve(false))
-      : showResults(bank!, shell, gameResults(game, winner), { mapName: mapName(game.settings.mapId), next: () => nextGame(shell, game.settings, game.players.filter(p => p.human).map(p => p.character), game.settings.mapId) })) };
+      : showResults(bank!, shell, gameResults(game, winner), { mapName: mapName(game.settings.mapId), next: () => nextGame(shell, game.settings, game.players.filter(p => p.human).map(p => p.character), game.settings.mapId, game.date) })) };
   // 狀態條 (ui/status-strip.ts): the timed states running (坐牢還剩3天, 股市休市 …) at the map's top right
   const statusStrip = new StatusStrip(stage, game, bank);
   const baseRefresh = hud.refresh.bind(hud);
@@ -2818,7 +2816,7 @@ async function begin(mapId: number, make: (board: import('../core/board').Board)
           run = recordResult(run, worldResults(w, s.winner));
           await finaleResults(hud.context(shell), w, s.winner);
           const carried: CarriedSettings = { fundIndex: w.settings.fundIndex, traffic: w.settings.traffic, landLimitIndex: w.settings.landLimitIndex, daysLimitIndex: 0, victoryIndex: 0 };
-          const act = await tycoonEnding(hud.context(shell), w, s.winner, () => nextGame(shell, carried, h ? [h.character] : [], -1));
+          const act = await tycoonEnding(hud.context(shell), w, s.winner, () => nextGame(shell, carried, h ? [h.character] : [], -1, w.date));
           if (act === 'home') location.reload();
           return;
         }
@@ -2833,7 +2831,7 @@ async function begin(mapId: number, make: (board: import('../core/board').Board)
           // 排行榜 (ranks.ts): one player against three computers, all broke — where it stands, the 新紀錄 form
           if (!room) { keepPlayClock(null); await afterWin(shell, game, s.winner, mapName(game.settings.mapId), bank!).catch(() => {}); }
           const humans = game.players.filter(p => p.human).map(p => p.character);
-          const act = await showResults(bank!, shell, results, { mapName: mapName(game.settings.mapId), next: () => nextGame(shell, game.settings, humans, game.settings.mapId) });
+          const act = await showResults(bank!, shell, results, { mapName: mapName(game.settings.mapId), next: () => nextGame(shell, game.settings, humans, game.settings.mapId, game.date) });
           if (act === 'home') location.reload();
         }
         return;
