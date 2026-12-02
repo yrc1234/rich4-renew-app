@@ -47,9 +47,9 @@ export const daysBetween = (from: PackedDate, to: PackedDate) => serial(to) - se
 /** 0 = Sunday, like the original's weekday. */
 export const weekday = (d: PackedDate) => ((serial(d) % 7) + 7 + 4) % 7;
 
-export function today(): PackedDate {
-  const t = new Date();
-  return pack(t.getFullYear(), t.getMonth() + 1, t.getDate());
+/** A new game starts on a random day of January 2025 (1–31), not on the system's date. */
+export function randomStartDate(rnd: () => number = Math.random): PackedDate {
+  return pack(2025, 1, 1 + Math.min(30, Math.floor(rnd() * 31)));
 }
 
 export const format = (d: PackedDate) => `${year(d)}/${month(d)}/${day(d)}`;

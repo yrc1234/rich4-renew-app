@@ -4,7 +4,7 @@
  * the roads and the lots' chalk outlines drawn into it). Registered with ui/assets.ts under a map id of its own for
  * this run of the app, then started like any game.
  */
-import { pack } from '../../core/date';
+import { randomStartDate } from '../../core/date';
 import type { GameSettings } from '../../core/types';
 import { parseBoard, type Board, type RawMap } from '../../core/board';
 import { registerMakerMap, type MapDecor, type MapSprites } from '../assets';
@@ -329,11 +329,10 @@ function mapOfBoard(b: Board): MakerMap | null {
  */
 export async function playMap(m: MakerMap, start: (s: GameSettings) => void, computers = 3): Promise<void> {
   const { mapId: id, extra } = await prepareMakerMap(m);
-  const today = new Date();
   start({
     mapId: id, players: [{ character: 0, human: true }, ...[4, 9, 11].slice(0, Math.max(1, Math.min(3, computers))).map(character => ({ character, human: false }))],
     fundIndex: 2, traffic: 0, landLimitIndex: 0, daysLimitIndex: 0, victoryIndex: 0, trial: true,
-    startDate: pack(today.getFullYear(), today.getMonth() + 1, today.getDate()), seed: (Math.random() * 2 ** 32) >>> 0,
+    startDate: randomStartDate(), seed: (Math.random() * 2 ** 32) >>> 0,
     ...extra,
   } as GameSettings);
 }

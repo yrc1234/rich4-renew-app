@@ -6,7 +6,7 @@
  */
 import { findCountry, flagHtml, myCountry } from './region-flag';
 import { CHARACTERS } from '../core/characters';
-import { today } from '../core/date';
+import { randomStartDate } from '../core/date';
 import { PACE_HINTS, PACE_NAMES, type GameSettings } from '../core/types';
 import { fullOnlyMsg, mapLacks, type MapInfo } from './assets';
 import { audio } from './audio';
@@ -461,7 +461,7 @@ export function openParty(d: PartyDeps): void {
       if (a === 'home') { audio.ui('no'); home(); box.onclick = menu; return; }
       if (a === 'go' && r.members[0]?.id === r.myId && (r.members.length >= 2 || (r.rules.dropIn && !rtRoom(r)))) {
         audio.ui('yes');
-        const s = startMsg(r, fill, today(), (Math.random() * 2 ** 32) >>> 0);
+        const s = startMsg(r, fill, randomStartDate(), (Math.random() * 2 ** 32) >>> 0);
         if (!isLibKey(r.map)) { r.start(s); return; }
         // a library map: built here first, its cards and rules into the settings, the same id on every phone
         const lib = r.map.slice(4);
